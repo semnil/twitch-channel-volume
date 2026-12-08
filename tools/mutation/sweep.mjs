@@ -370,6 +370,14 @@ if (process.env.MUTATE_COUNT) {
 // killed whatever the other one says, so the second command is spent on the
 // survivors alone. MUTATE_CONFIRM=<shell line> names it.
 const confirm = process.env.MUTATE_CONFIRM;
+// The confirming command is handed to `sh`. Where `sh` cannot be started, the
+// sweep says so before its first run rather than after its last, when every
+// mutant has been run and the survivors are about to be confirmed.
+const shell = confirm ? spawnSync('sh', ['-c', 'exit 0']) : {};
+if (shell.error) {
+  console.error(`MUTATE_CONFIRM is handed to sh, which could not be started (${shell.error.code || shell.error.message})`);
+  finish(2);
+}
 
 // A child that never ran, or that a signal took, measured nothing. Counting
 // either as a verdict is how a sweep reports a score it did not earn, so every
