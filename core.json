@@ -7,7 +7,17 @@
       "auto-merge",
       "public"
     ],
-    "commit": "e86ca8a80592fab5b1fcfb6092ef90f73747fa7a"
+    "commit": "585c42c7ad7ac57c3b93f6c8acb06078daba880d",
+    "given": {
+      "commit": "585c42c7ad7ac57c3b93f6c8acb06078daba880d",
+      "groups": [
+        "base",
+        "measure",
+        "release",
+        "auto-merge",
+        "public"
+      ]
+    }
   },
   "package": "twitch-channel-volume",
   "icon": {
