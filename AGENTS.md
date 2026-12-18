@@ -20,7 +20,7 @@ What the code does and why is in the documents below, each with a Japanese count
   - The page, the element and the context: "MAIN world / ISOLATED world split", "A page fetch nothing handles", "createMediaElementSource", "Media another origin serves", "A clip is not volume-adjusted", "When the AudioContext is suspended", "When the AudioContext cannot be created", "Attach retries", "SPA navigation", "Twitch reserved paths", "CSP"
   - The package: "Reserved names", "Packaging selects by reference graph"
 - Before changing a stored field, what is done with a field an earlier version left, what the popup polls, or a `[TCV]` log line, read `docs/development.md`. To find out from the logs what happened, read its notes "Diagnosing the measurement pipeline", "Diagnosing ad boundaries and volume changes" and "Diagnosing a failed action", which name each log line and the DevTools it appears in
-- Before reopening something that was decided, read the record under `docs/decisions/` (`clip.md`, `error-list.md`, `measurement.md`, `packaging.md`, `screenshots.md`, `suspended-context.md`)
+- Before changing behaviour on one of these subjects, read its current rules under `docs/decisions/` (`clip.md`, `error-list.md`, `measurement.md`, `packaging.md`, `screenshots.md`, `suspended-context.md`)
 - For whether an event changes the gain or writes to storage, read `docs/gain-change-and-save.md`
 
 ## Rules the design sets
@@ -140,7 +140,7 @@ python3 pack.py --list
 - `PRIVACY_POLICY.md` keeps its name because the Chrome Web Store listing links to it by path. `PRIVACY_POLICY_JA.md` keeps its name because the README pair and the English policy point at it
 - A change that adds a stored field brings `PRIVACY_POLICY.md` and `PRIVACY_POLICY_JA.md` up to date in the same change. `node test.js` holds the permission rows of the two policies to the manifest, and nothing holds their list of what is stored
 - `AGENTS.md` is English only and has no Japanese counterpart
-- Closed decisions, with their reasons and what would reopen them, are in `docs/decisions/<subject>.md`, each with a `<subject>.ja.md` that keeps the English headings. What is decided for every extension that takes the shared files is recorded in [channel-volume-core](https://github.com/semnil/channel-volume-core) and not repeated here: what polling may write to a control the viewer operates (its `AGENTS.md`), the look the extensions share and the colour of muted text (its `docs/decisions/ui.md`), which documents have no Japanese counterpart and which headings a Japanese decision record has (its `docs/decisions/documentation.md`), and the weight of the measurement's seed (its `docs/decisions/measurement.md`)
+- The current rules, by subject, are in `docs/decisions/<subject>.md`, each with a `<subject>.ja.md` that keeps the English headings. The rules for every extension that takes the shared files are in [channel-volume-core](https://github.com/semnil/channel-volume-core) and not repeated here: what polling may write to a control the viewer operates (its `AGENTS.md`), the look the extensions share and the colour of muted text (its `docs/decisions/ui.md`), which documents have no Japanese counterpart and which headings a Japanese file under `docs/decisions/` has (its `docs/decisions/documentation.md`), and the weight of the measurement's seed (its `docs/decisions/measurement.md`)
 - Commit messages follow Conventional Commits
 
 ## Development notes
