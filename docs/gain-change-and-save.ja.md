@@ -2,7 +2,9 @@
 
 > For the English version, see [gain-change-and-save.md](gain-change-and-save.md).
 
-この文書は、このリポジトリのコードをたどって、出来事 (イベント) ごとに 2 つの問いに答える。1 つ目は「Twitch のプレイヤーにかかるゲインが変わるか」、2 つ目は「チャンネルごとの値が `chrome.storage.local` に書き込まれるか」。ゲインとは、音の大きさを何倍にするかを表す値で、1.0 (100%) がそのままの大きさになる。場面ごとにシーケンス図 (誰が誰に何を送るかを時間の順に並べた図) と、図のもとにした関数を載せる。2 つの答えを並べた表は [イベントのまとめ](#イベントのまとめ) にある。これらの道筋が頼っていて、コードだけでは決まらない Chrome と Twitch の挙動は、[コードが前提にしているブラウザとサイトの挙動](#コードが前提にしているブラウザとサイトの挙動) に挙げた。
+[イベントのまとめ](#イベントのまとめ) では、操作や再生状態の変化ごとに、Twitch プレイヤーのゲインが変わるか、チャンネル設定を `chrome.storage.local` に保存するかを表で示す。ゲインは音量に掛ける倍率で、1.0 (100%) なら音量は変わらない。
+
+各場面には、メッセージのやり取りを時間順に示すシーケンス図と、関係する関数の一覧がある。Chrome と Twitch のどの動作に依存するかは、[コードが前提にしているブラウザーとサイトの挙動](#コードが前提にしているブラウザーとサイトの挙動) にまとめた。
 
 ## 全体像
 
@@ -317,7 +319,7 @@ sequenceDiagram
 - スライダーでのキーの押し続けは、[`holdPopupSlider`](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#sliders) の決まりどおり、音には出して保存は 1 回にする。`input` ごとに上と同じく `previewGain` を送り、保存はスライダーの値での `setGain` 1 回。popup は `previewGain` については何も知らせない。押し続けた操作を終える `setGain` が断られたときは、下と同じく知らせる。
 - 保存していない `previewGain` のあともキーかポインターを押し続けていると、popup はスライダーの値で `previewGain` をもう一度送る ([`PREVIEW_KEEP_ALIVE_MS`](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#sliders))。content は受け付けた `previewGain` を保ち (`startPreview`)、書き込み・設定の変更・計測がかけるはずのゲインをかけない (「適用するゲインの決まり方」を参照)。保つのは、操作を終える `setGain` が届くまで (`endPreview`)、または最後の `previewGain` から 2000 ms (`PREVIEW_IDLE_MS`) たつまで (キーを押したまま popup を閉じたときや、始めた値で離したドラッグなど。`endIdlePreview`)。2 つ目の形で終わったとき、およびプレビューのあとの `setGain` が断られたときは、行を読み直してかける (`putBackStoredGain`)。`appliesTo` が `currentGestureState()` と違うプレビューは何も保たない。
 - スライダーは、操作を始めたとき ([`holdPopupSlider`](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#sliders) の `begin`) に写しておいた `appliesTo` を送る。プリセットと「チャンネルに適用」ボタンは、最後に描いた状態の `appliesTo` を送る。
-- popup の `window` かスライダーの `blur` は、`holdPopupSlider` の決まりどおり操作を終える。ドラッグの途中で Tab がフォーカスをスライダーから外したときも、これに当たる (Chrome はその後もドラッグを続ける)。`blur` より先に届いた `change` は `setGain` を送ってあり、ドラッグの残りは何も送らない。ブラウザが取り消したドラッグは `setGain` を送らない。プレビューが止まると content が行を読み直してかけ (`endIdlePreview`)、次の操作が始まるまで、読み取りのたびにスライダーをかかっているゲインに合わせる。操作が始まると、スライダーは操作側に戻る。
+- popup の `window` かスライダーの `blur` は、`holdPopupSlider` の決まりどおり操作を終える。ドラッグの途中で Tab がフォーカスをスライダーから外したときも、これに当たる (Chrome はその後もドラッグを続ける)。`blur` より先に届いた `change` は `setGain` を送ってあり、ドラッグの残りは何も送らない。ブラウザーが取り消したドラッグは `setGain` を送らない。プレビューが止まると content が行を読み直してかけ (`endIdlePreview`)、次の操作が始まるまで、読み取りのたびにスライダーをかかっているゲインに合わせる。操作が始まると、スライダーは操作側に戻る。
 - 「チャンネルに適用」(`applyMeasured`) は `resume` を送ってから、最後の `getState` から計算した Suggested のゲイン `suggestedGain(lufs.integrated, targetLufs)` で `setGain` を送る。このボタンが押せるのは、Auto がオフで、有限の Integrated があり、チャンネルがあり、音声が使えるとき。表示は「$VALUE$ をチャンネルに適用」で、$VALUE$ に表示単位でのゲインが入る。
 - popup は、Auto がオン、Auto の保存待ち、`audioUnavailable` が true、または Live / VOD のチャンネルが無いページのとき、スライダーとプリセットを押せなくする。
 - 書き込み: `saveGain` が正式な行の `gain<Kind>` を書く。
@@ -625,7 +627,7 @@ sequenceDiagram
 
 図のもと: `core/common.js` の `holdSettingsSlider` (`targetLufs` と `adGainDb` のリスナー、`window` の `blur` リスナー) と、`options.js` でのその呼び出し、2 つの Auto 既定値のトグル・`#unitToggle`・`overlayToggle` のリスナー、`updateSettings`、`mutateSettings`、`core/common.js` の `saveSettingOrRestore`、`storage.onChanged` リスナー。`content.js` の `storage.onChanged` リスナー、`reapplyForCurrentChannel`、`previewHoldsGain`、`saveChannelAutoGain`。`page-bridge.js` の `setAdGainOffset`。`popup.js` の `followDisplayUnit` の変更の受け手。
 
-- 「Target LUFS」と「CM Gain」のスライダーは `change` で送り、`input` ではラベルを変えるだけ。どちらの操作も [`holdSettingsSlider`](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#sliders) が受け持ち、操作 1 回につき 1 回書く。描く保存値は設定画面が持つ設定 (`blur` の時点で書いた値、または断られた書き込みが戻した値)。ポインタでスライダーを押している間の `blur` では、その前に Chrome が出すドラッグの `change` が値を書いている。どちらかのスライダーでキーかポインタを押している間に設定の変化が届くと (`renderSettings`。このページ自身の書き込みでも、知らせでも)、設定は取り込むが、そのスライダーとラベルは操作が動かした値のままにし、操作の終わりがその値を送る。終わりで何も送らない操作は、`holdSettingsSlider` の決まりどおりそこで設定を描く。範囲の端で値を動かさなかったキーや、始めた値の上で離したドラッグ (動かしても戻しても、Chrome は `change` を出さない) がこれに当たる。Live / VOD の既定値のトグルとゲイン表示のトグルは `change` で、表示単位のボタンは `click` で送る。どれも自分が受け持つ項目 1 つだけを送り、保存値と同じ値を送った項目は書かない (「設定を書く単一の書き手」を参照)。最初の読み込みが終わるまでは押せない (`settingsReady`)。
+- 「Target LUFS」と「CM Gain」のスライダーは `change` で送り、`input` ではラベルを変えるだけ。どちらの操作も [`holdSettingsSlider`](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#sliders) が受け持ち、操作 1 回につき 1 回書く。描く保存値は設定画面が持つ設定 (`blur` の時点で書いた値、または断られた書き込みが戻した値)。ポインターでスライダーを押している間の `blur` では、その前に Chrome が出すドラッグの `change` が値を書いている。どちらかのスライダーでキーかポインターを押している間に設定の変化が届くと (`renderSettings`。このページ自身の書き込みでも、知らせでも)、設定は取り込むが、そのスライダーとラベルは操作が動かした値のままにし、操作の終わりがその値を送る。終わりで何も送らない操作は、`holdSettingsSlider` の決まりどおりそこで設定を描く。範囲の端で値を動かさなかったキーや、始めた値の上で離したドラッグ (動かしても戻しても、Chrome は `change` を出さない) がこれに当たる。Live / VOD の既定値のトグルとゲイン表示のトグルは `change` で、表示単位のボタンは `click` で送る。どれも自分が受け持つ項目 1 つだけを送り、保存値と同じ値を送った項目は書かない (「設定を書く単一の書き手」を参照)。最初の読み込みが終わるまでは押せない (`settingsReady`)。
 - それぞれの Twitch のタブで: 新しい `targetLufs` は、Auto がオンで Integrated が有限ならすぐにゲインを変える (`reapplyForCurrentChannel` を通る)。新しい `adGainDb` は、CM 中ならノードを変え、CM 要素のノードも同じ手順の中で変わる (`setAdGainOffset` が `syncAdElementGains` を動かす)。新しい Auto 既定値は、その種別の Auto の選択も手動ゲインも行に無いチャンネルについて Auto を切り替えるが、`autoApplyLoudness<Kind>` は書かない。`showGainOverlay` はオーバーレイだけを変える。
 - このリスナーは、`autoLoudnessSettings` が変われば、どの項目が変わったかに関係なく、行を読み直してゲインをかける。`saveAutoGain` を送るのは、`targetLufs`・`autoApplyLoudnessLiveDefault`・`autoApplyLoudnessVodDefault` のどれかが、タブの持っていた値と違うときだけで、しかも最後に受け取った `lufs` の `playing` が true のタブだけ (`lastLufsPlaying`。`saveMeasurement` と同じ条件、場面 5)。`displayUnit`・`showGainOverlay`・`adGainDb` の変更では何も保存せず、止まっているかミュートのタブは、ゲインはかけるが何も保存しない。タブが `previewGain` を保っている間 (場面 3) は、読み直してもゲインはかけず、`saveAutoGain` は上のとおり送る。
 - content・popup・設定ページは、`autoLoudnessSettings` を `sync` の変更からだけ取り込む。local でこのキーが変わるのは移し替えが消すときだけで、その変更は設定を運ばない。
@@ -801,7 +803,7 @@ sequenceDiagram
 | bridge から `loaded` を受け取る | `setGain` は送らない | なし | `handleBridgeMessage` の `loaded` |
 | AudioContext の停止・再開 | 値は保つ | なし | `listenForResumeGesture`、bridge の `resume` コマンド |
 
-## コードが前提にしているブラウザとサイトの挙動
+## コードが前提にしているブラウザーとサイトの挙動
 
 ここに挙げる挙動は、コードだけでは決まらない。Chrome と Twitch がこう動くことを前提にして、上の道筋を書いている。
 

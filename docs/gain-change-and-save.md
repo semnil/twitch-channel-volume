@@ -2,7 +2,9 @@
 
 > 日本語版は [gain-change-and-save.ja.md](gain-change-and-save.ja.md) を参照してください.
 
-This document follows the code in this repository and answers two questions for each event: does the gain applied to the Twitch player change, and are per-channel values written to `chrome.storage.local`. The gain is the factor the volume is multiplied by, 1.0 (100%) leaving it as it is. Each scenario has a sequence diagram (who sends what to whom, in time order) and the functions it is drawn from. The table in [Event summary](#event-summary) puts both answers side by side. The behaviour of Chrome and Twitch that these paths depend on and the code does not decide is listed in [Browser and site behaviour the code assumes](#browser-and-site-behaviour-the-code-assumes).
+For each event, the table in [Event summary](#event-summary) answers two questions. Does the gain applied to the Twitch player change? Does the extension save any channel settings to `chrome.storage.local`? Gain is a volume multiplier. A gain of 1.0 (100%) leaves the volume unchanged.
+
+Each scenario includes a sequence diagram showing messages in time order and a list of the functions involved. See [Browser and site behaviour the code assumes](#browser-and-site-behaviour-the-code-assumes) for the Chrome and Twitch behaviour these operations depend on.
 
 ## Overview
 

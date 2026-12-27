@@ -2,7 +2,7 @@
 
 > 日本語版は [design.ja.md](design.ja.md) を参照してください.
 
-Why the extension is built the way it is, one entry per decision. An entry is named by the words in bold that open it, and that name is what `AGENTS.md` and the records under `docs/decisions/` quote. What each script does is in [architecture.md](architecture.md). The current rules, by subject, are in `docs/decisions/`.
+Each entry explains a design decision. The **bold heading** identifies the decision in `AGENTS.md` and `docs/decisions/`. See [architecture.md](architecture.md) for each script's role and `docs/decisions/` for the current rules by topic.
 
 - **Own LUFS measurement**: Twitch provides no loudness API, so BS.1770-4 K-weighting + gated integrated LUFS are measured with the Web Audio API. An active measurement model, symmetric to yt-channel-volume's passive read of loudnessDb
 - **AudioWorklet (not ScriptProcessor)**: ScriptProcessor is deprecated. The L²+R² accumulation over 100ms units runs on the worklet thread, and the windows are formed on the main thread
