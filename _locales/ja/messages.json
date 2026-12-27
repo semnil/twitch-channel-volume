@@ -3,7 +3,7 @@
     "message": "Twitch Channel Volume"
   },
   "extDescription": {
-    "message": "再生中の音声を BS.1770 で計測し、Twitch の音量をチャンネルごとに目標ラウドネス (LUFS) へ自動調整。CM 区間は別ゲインで補正"
+    "message": "Twitch の再生音声を BS.1770 で測定し、チャンネルごとに音量を目標ラウドネス (LUFS) に合わせます。広告には別のゲインを使います。"
   },
   "channelNotDetected": {
     "message": "チャンネル未検出"
