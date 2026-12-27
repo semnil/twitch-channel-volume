@@ -3,7 +3,7 @@
     "message": "Twitch Channel Volume"
   },
   "extDescription": {
-    "message": "Balance Twitch volume per channel to a target loudness (LUFS) measured from the playing audio (BS.1770). Separate ad-break gain."
+    "message": "Measure Twitch audio (BS.1770) to match each channel to your loudness target (LUFS). Use a separate gain for ads."
   },
   "channelNotDetected": {
     "message": "Channel not detected"
