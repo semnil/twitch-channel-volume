@@ -2,7 +2,9 @@
 
 > For the English version, see [architecture.md](architecture.md).
 
-拡張機能の各スクリプトが何をするか、どこで動くか、ほかのスクリプトと何をやりとりするかを書く。そのあとに、i18n (表示する言葉の切り替え)、視聴者の使い方の流れ、スクリーンショットの生成器を書く。設計の理由は [design.ja.md](design.ja.md) に、コードを触るときのメモは [development.ja.md](development.ja.md) に、全ファイルの表は `AGENTS.md` の「File overview」にある。
+各スクリプトが動く場所と、ほかのスクリプトとやり取りするデータを説明する。表示言語の切り替え (国際化、i18n)、視聴者の操作手順、スクリーンショットの生成方法も扱う。
+
+設計の理由は [design.ja.md](design.ja.md) に、開発時の注意点は [development.ja.md](development.ja.md) に、ファイルの一覧は `AGENTS.md` の「File overview」にある。
 
 ```mermaid
 flowchart LR
@@ -49,7 +51,7 @@ flowchart LR
   - ブロックを足さずに保つかどうかを決める CM のゲート、下に書く境界のスキップ、CM の始まりで直近の窓を取り消す巻き戻し、`resetMeasurement` の種、別の要素をつないだときの新しいゲーティング窓
 - 境界のスキップ: CM が終わったあと、または音量が変わったあと、ゲーティング窓が境界を抜けるまでの 4 窓を Integrated から外す
 - CM のゲート: 再生位置が cue の `startTime` 以上で `endTime` より前の間は、Integrated に何も足さない。cue を 1 つも受け取っていない間は、ゲートは DOM の CM 表示に従う
-- CM の始まりの巻き戻し: cue が届いたときの経過時間 (再生位置 − cue の `startTime`) から、1 + 経過時間/0.1 窓を取り消す。cue が無く DOM の CM 表示だけのときは 5 窓 (最後のリセットより後に足した窓だけが対象。リングバッファがあふれた後でも行う)。境界のスキップが足さなかった窓の分は、その数から引く
+- CM の始まりの巻き戻し: cue が届いたときの経過時間 (再生位置 − cue の `startTime`) から、1 + 経過時間/0.1 窓を取り消す。cue が無く DOM の CM 表示だけのときは 5 窓 (最後のリセットより後に足した窓だけが対象。リングバッファーがあふれた後でも行う)。境界のスキップが足さなかった窓の分は、その数から引く
 - 計測の epoch: resetMeasurement と一緒に受け取った番号を持ち、その後の lufs の通知に付ける
 - つなぐためのループ (scheduleAttach): video を 1 秒おきに探し直す。DOM から外れた video を見つけたら、つなぎを外して、ループを自分でやり直す
 - つなげなかった要素を覚えておき、その要素がページに残っている間は attached に takenElsewhere を付ける
@@ -167,7 +169,7 @@ flowchart LR
 
 ## i18n
 
-- `_locales/en/messages.json` — 英語。`default_locale` で、ここにカタログが無いブラウザの言語には英語で答える
+- `_locales/en/messages.json` — 英語。`default_locale` で、ここにカタログが無いブラウザーの言語には英語で答える
 - `_locales/ja/messages.json` — 日本語
 - manifest の name/description は `__MSG_` の参照を使う
 - popup/options の UI の文字列は、`data-i18n` 属性 + `chrome.i18n.getMessage` を使い、`applyI18n` (core/common.js) が入れる。マークアップは各要素のキーを持ち、カタログにキーが無いときは、そのキーがそのまま出る

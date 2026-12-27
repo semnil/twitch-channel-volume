@@ -2,7 +2,9 @@
 
 > 日本語版は [architecture.ja.md](architecture.ja.md) を参照してください.
 
-What each script of the extension does, where it runs and what it exchanges with the others, followed by the i18n, the viewer's workflow, and the screenshot generator. The reasons behind the design are in [design.md](design.md), the notes for working on the code in [development.md](development.md), and the table of every file in `AGENTS.md`, "File overview".
+This guide describes where each script runs and what data it exchanges with the other scripts. It also covers language selection (internationalization, or i18n), the viewer's workflow and the screenshot generator.
+
+See [design.md](design.md) for design decisions, [development.md](development.md) for development notes and “File overview” in `AGENTS.md` for the file list.
 
 ```mermaid
 flowchart LR
