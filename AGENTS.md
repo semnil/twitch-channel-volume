@@ -12,6 +12,7 @@ What the code does and why is in the documents below, each with a Japanese count
 - Before changing a catalog under `_locales/`, a `data-i18n` key or `<html lang>`, read `docs/architecture.md`, "i18n"
 - What the viewer does with the extension, step by step, is in `docs/architecture.md`, "User workflow"
 - Before changing `gen_screenshots.py` or what it writes into `docs/screenshots/` (its arguments, its exit codes, what `--check` compares, how it replaces and restores the tracked images), read `docs/architecture.md`, "The screenshot generator and its output"
+- To find what a file is for, and before adding, renaming or removing one or changing `test.js`'s harnesses, `tools/mutation/` or `tools/coverage/`, read its row in `docs/architecture.md`, "File overview"; before changing the version in `manifest.json`, read the row of `tools/tag-plan.sh` there
 - Before changing the code a decision is about, read its entry in `docs/design.md`. The entries, by the words in bold that open them:
   - The measurement: "Own LUFS measurement", "AudioWorklet (not ScriptProcessor)", "The measurement is shared", "K-weighting filter coefficients", "Indexed Integrated LUFS updates", "Measurement across sessions", "Cancelling the player volume", "The reference a stored value carries", "The epoch number of a measurement reset", "Where the measurement chain is connected", "When only the measurement path is down", "Readings while there is no audio path"
   - The gain: "An Auto gain is the one the Integrated value asks for", "GainNode, not HTMLMediaElement.volume", "Suggested gain while there is no reading", "Separate gain per Live/VOD", "NaN/Infinity guard", "A gesture is made against a state, and applies to that state alone"
@@ -39,44 +40,11 @@ Each rule names the entry of `docs/design.md` that gives its reason.
 - Chrome collects a warning from a content script or the popup as an extension error. A line with nothing for the viewer to put right is logged at info ("Media another origin serves"; `docs/development.md`, "Diagnosing a failed action")
 - Add no file or directory whose name begins with `_`: `node test.js` reports one at any depth of the tree the package is built from ("Reserved names")
 - A file reaches the zip by being referenced from the manifest or from a file the manifest reaches; `python3 pack.py --list` prints the selection ("Packaging selects by reference graph")
-
-## File overview
-
-| File | Role |
-|------|------|
-| `manifest.json` | MV3 manifest. permissions: storage. host: twitch.tv |
-| `page-bridge.js` | MAIN world. AudioContext + LUFS (through `core/loudness.js`) + fetch hook (GraphQL) + Worker hook (ad cues) + gain on the ad element |
-| `audio-worklet.js` | K-weighted MS accumulation (100ms blocks); shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#worklet)) |
-| `content.js` | ISOLATED world. Gain management, channel resolution, storage |
-| `utils.js` | Shared constants and utilities (content.js/popup/options/test) |
-| `popup.html` / `popup.js` | Popup UI |
-| `options.html` / `options.js` | Settings page |
-| `background.js` | Service worker (single writer for channelVolumes / settings + the move of the settings from local to sync at every start; writes no settings on install) |
-| `channel-store.js` | channelVolumes mutations, serialisation, provisional-ID merging |
-| `settings-store.js` | Per-field mutations of autoLoudnessSettings, serialisation, the move to sync |
-| `_locales/` | i18n (ja, en) |
-| `icons/` | 16/48/128 px PNG (Twitch purple 3-bar meter) |
-| `gen_icons.py` | Draws the icons in the colours and with the mark `core.json`'s `icon` names; shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#package)) |
-| `gen_screenshots.py` | Screenshot generation (drawn directly with PIL, 640×400 ja/en → `docs/screenshots/`). What it reads, what `--check` compares, what it refuses and its exit codes are in `docs/architecture.md`, "The screenshot generator and its output" |
-| `pack.py` | Builds the zip for the Chrome Web Store from what the extension loads; `--list` prints the selection only. Shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#package)) |
-| `PRIVACY_POLICY.md` / `PRIVACY_POLICY_JA.md` | Privacy policy (for review and the README link, EN/JA) |
-| `docs/screenshots/` | Output of `gen_screenshots.py`. Used by the README and by the store listing (not bundled into the extension). What is tracked is drawn with the M PLUS 1p faces in `tools/fonts/`. CI redraws with `--check` and compares pixels. How the six images are replaced and restored is in `docs/architecture.md`, "The screenshot generator and its output" |
-| `tools/check-tag.sh` | Refuses a Release run on a tag that names no release; shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#release)) |
-| `tools/tag-plan.sh` | The release tag a commit on main asks for, which `tag-release.yaml` pushes, so merging a version bump is the release; shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#release)) |
-| `tools/verify-version.sh` | Holds a release tag to the manifest's version; shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#release)) |
-| `tools/fonts/` | The M PLUS 1p faces used for drawing (Regular / Bold) and OFL.txt. Taken from `ofl/mplus1p` in google/fonts (commit `66a36c8`). Kept in the repository so that CI and each machine produce the same pixels |
-| `test.js` | Unit tests (`node test.js`) — utils and the stores, plus content.js / page-bridge.js (with `core/loudness.js` loaded ahead of it, as the manifest loads them) / popup.js / options.js / background.js run in a VM harness. The meter and the worklet are tested in channel-volume-core; the bridge's cases read what it posts against an oracle over arrays. The harnesses keep `chrome.storage.sync` and `chrome.storage.local` apart and name the area of every change they fire, as Chrome does |
-| `tools/mutation/` | `sweep.mjs`, `bail.mjs` and `sweep-all.sh` are shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#mutation)). `fast-suite.sh` is this repository's: `node test.js` without the packaging surface, whose slow cases shell out to python; it excludes on the case name, so it is used with `MUTATE_CONFIRM="node test.js"` and never on its own. `equivalents.md` is this repository's own: every mutant the suite lets through and what was measured about each, held to the code by `sweep.mjs --verify`, which `test.js` runs. A failed test prints `✖ <name>` from the spec reporter or `not ok <n> - <name>` from the TAP reporter, whichever the Node running it writes to a pipe, the line given to `bail.mjs`; node:test writes a test's line only once the event loop runs again, so a failure followed by tests that hold the loop (a `spawnSync`, a synchronous loop) reaches `bail.mjs` with the first test after them that waits on something |
-| `tools/coverage/` | `v8-to-lcov.mjs` is shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#coverage)). CI runs `test.js` under `NODE_V8_COVERAGE` and uploads to Codecov the report of the JS files `pack.py --list` ships but those under `core/` and `audio-worklet.js`; a failed upload fails the Test check on a pull request and leaves it green on a push to main |
-| `core/common.js` | The code shared with the sibling extensions, loaded ahead of `utils.js` wherever `utils.js` loads; what each part does is in [channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#shared-code) |
-| `core/loudness.js` | The loudness measurement shared with the sibling extensions, loaded ahead of `page-bridge.js` in the MAIN world; what each part does is in [channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#loudness) |
-| `core.json` | Names this extension to [semnil/channel-volume-core](https://github.com/semnil/channel-volume-core#corejson): the groups of shared files it takes, the commit its copies come from and the groups that commit gave it (`core.given`, which the sync writes), the zip's name and the icon. Nothing the extension loads refers to it, so the package never carries it |
-| `tools/check-shared.sh` | Compares the shared files with the commit `core.json` locks; the Test check runs it, and a copy that differs fails it. Shared ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md#check-shared)) |
-
+- The M PLUS 1p faces in `tools/fonts/` stay tracked (`docs/architecture.md`, "File overview")
 
 ## Shared files
 
-`core/common.js`, `core/loudness.js`, `audio-worklet.js`, `pack.py`, `gen_icons.py`, `tools/mutation/sweep.mjs`, `tools/mutation/bail.mjs`, `tools/mutation/sweep-all.sh`, `tools/coverage/v8-to-lcov.mjs`, `tools/check-shared.sh`, the release scripts (`tools/check-tag.sh`, `tools/tag-plan.sh`, `tools/verify-version.sh`), every workflow under `.github/workflows`, `.github/tests/`, `.github/CODEOWNERS`, `.github/FUNDING.yml`, the issue templates and `.gitattributes` (which checks every one of them out with LF line endings) are copies of the files under `shared/` in [semnil/channel-volume-core](https://github.com/semnil/channel-volume-core), at the commit `core.json` locks. What each of them does is in that repository's [docs/shared-files.md](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md). They are changed there, with their tests, and copied here with that repository's `sync.mjs`. The Test check fails a copy that differs from the locked commit. Dependabot runs there as well, so this repository has no `dependabot.yml`. Once a day, and when run by hand, the Sync Core workflow (`.github/workflows/sync-core.yaml`) opens or updates the pull request from `sync/channel-volume-core` that takes channel-volume-core's `main` where it has moved past the locked commit, with a GitHub App's token; its job is skipped while the repository has no `SYNC_APP_CLIENT_ID` variable (channel-volume-core's README, "Setting up the sync").
+These files are copies kept in step with channel-volume-core: `core/common.js`, `core/loudness.js`, `audio-worklet.js`, `pack.py`, `gen_icons.py`, `tools/mutation/sweep.mjs`, `tools/mutation/bail.mjs`, `tools/mutation/sweep-all.sh`, `tools/coverage/v8-to-lcov.mjs`, `tools/check-shared.sh`, `tools/check-tag.sh`, `tools/tag-plan.sh`, `tools/verify-version.sh`, every workflow under `.github/workflows`, `.github/tests/`, `.github/CODEOWNERS`, `.github/FUNDING.yml`, the issue templates and `.gitattributes`. Change them there, with their tests, and never here; the `Test` check fails a copy that differs from the commit `core.json` locks. The pull request that the daily Sync Core workflow opens to bring a change over merges on its own once the required checks pass. The full list is `groups.json` in channel-volume-core, for the groups that `core.json` here names; what each of them does is in its [docs/shared-files.md](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.md), and how the sync works is in its README. Dependabot runs there as well, so there is no `dependabot.yml` here.
 
 ## Commands
 
@@ -96,22 +64,14 @@ python3 gen_screenshots.py --check
 # Run tests
 node test.js
 
-# Sweep one source for mutants the suite lets through, in a worktree rather than
-# the checkout being worked in (the MUTATE_* settings: channel-volume-core's
-# docs/shared-files.md, "The mutation sweep")
+# Sweep one source for mutants the suite lets through: run it in a separate
+# worktree, and do not edit the tests of that tree while it runs.
+# fast-suite.sh leaves cases out by name, so it is used with
+# MUTATE_CONFIRM="node test.js" and never on its own.
+# The settings, running several sweeps at once and recovering from a killed one:
+# docs/shared-files.md in channel-volume-core, "The mutation sweep"
 MUTATE_CONFIRM="node test.js" node tools/mutation/sweep.mjs <worktree> content.js \
   node tools/mutation/bail.mjs '^(✖|not ok) ' sh tools/mutation/fast-suite.sh
-
-# The same sweep in two worktrees at once, half of the mutants each
-MUTATE_SHARD=0/2 MUTATE_CONFIRM="node test.js" node tools/mutation/sweep.mjs <worktree-a> content.js \
-  node tools/mutation/bail.mjs '^(✖|not ok) ' sh tools/mutation/fast-suite.sh
-MUTATE_SHARD=1/2 MUTATE_CONFIRM="node test.js" node tools/mutation/sweep.mjs <worktree-b> content.js \
-  node tools/mutation/bail.mjs '^(✖|not ok) ' sh tools/mutation/fast-suite.sh
-
-# Every source, one at a time, into one report (MUTATE_SHARD passes through to
-# each sweep, so two of these in two worktrees split every file between them)
-MUTATE_CONFIRM="node test.js" sh tools/mutation/sweep-all.sh <worktree> <report> \
-  "node tools/mutation/bail.mjs '^(✖|not ok) ' sh tools/mutation/fast-suite.sh" utils.js content.js page-bridge.js
 
 # Ask whether equivalents.md still names sites the code has (no suite is run)
 node tools/mutation/sweep.mjs --verify
@@ -136,7 +96,7 @@ python3 pack.py --list
 
 ## Conventions
 
-- **Override of the global CLAUDE.md's 「ドキュメント」 language rule**: documentation is maintained in English and Japanese, English first: `README.md` / `README.ja.md` at the root, `docs/<name>.md` / `docs/<name>.ja.md` under `docs`
+- **Override of the language rule in the global rules' `rules-documents.md`**: documentation is maintained in English and Japanese, English first: `README.md` / `README.ja.md` at the root, `docs/<name>.md` / `docs/<name>.ja.md` under `docs`
 - `PRIVACY_POLICY.md` keeps its name because the Chrome Web Store listing links to it by path. `PRIVACY_POLICY_JA.md` keeps its name because the README pair and the English policy point at it
 - A change that adds a stored field brings `PRIVACY_POLICY.md` and `PRIVACY_POLICY_JA.md` up to date in the same change. `node test.js` holds the permission rows of the two policies to the manifest, and nothing holds their list of what is stored
 - `AGENTS.md` is English only and has no Japanese counterpart
@@ -149,4 +109,3 @@ python3 pack.py --list
 - Do not run `python3 -m py_compile` at the root of the unpacked extension. It generates the `__pycache__` Chrome refuses, so use the AST parse above for the Python syntax check (the range `node test.js` scans is in `docs/design.md`, "Reserved names")
 - `popup.html` / `options.html` stay in a shape the i18n extractor can read: no HTML comments, `<template>`, `<textarea>` / `<iframe>` / `<xmp>` / `<noembed>` / `<noframes>` / `<noscript>` / `<plaintext>`; the raw text elements the pages do use — `<title>` / `<style>` / `<script>` — are closed with `>` directly after the name (a form where the name continues, such as `</titles>`, is a different element and swallows what follows without closing the raw text); `data-i18n` is written lowercase and quoted; and an element carrying the attribute holds its own key and no other text — `applyI18n` (core/common.js) assigns the catalog's message to `textContent` before the body loses `initializing`, and the key itself where the catalog has none, so wording written into the markup would be read by nobody and drift unseen. The mapping from a key to the element carrying it (tag name, `id`, `class` tokens) is pinned by a snapshot in `node test.js`
 - The options and popup harnesses in `test.js` load `core/common.js` into their VM context ahead of the page's own script, as the pages do, and then put their own `msg` over the one it declares (the options harness its own `esc` as well). A case that needs a function of `core/common.js` that touches the DOM or `chrome` has it from that load
-- The stored format, the fields an earlier version left, what the popup polls and the `[TCV]` log lines to diagnose from are in `docs/development.md`
