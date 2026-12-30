@@ -2,7 +2,7 @@
 
 > For the English version, see [screenshots.md](screenshots.md).
 
-`docs/screenshots/` の画像と、それを描く生成器についての今の規則。生成器のすることは `docs/architecture.ja.md` の「スクリーンショットの生成器とその出力」(`gen_screenshots.py`・`docs/screenshots/`) にある。`tools/fonts/` は `AGENTS.md` の「File overview」にある。
+`docs/screenshots/` の画像と、それを描く生成器についての今の規則。生成器のすることは `docs/architecture.ja.md` の「スクリーンショットの生成器とその出力」(`gen_screenshots.py`・`docs/screenshots/`) にある。`tools/fonts/` は同じ文書の「ファイルの一覧」にある。
 
 ## The screenshots are tracked
 

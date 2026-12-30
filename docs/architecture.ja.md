@@ -2,9 +2,9 @@
 
 > For the English version, see [architecture.md](architecture.md).
 
-各スクリプトが動く場所と、ほかのスクリプトとやり取りするデータを説明する。表示言語の切り替え (国際化、i18n)、視聴者の操作手順、スクリーンショットの生成方法も扱う。
+各スクリプトが動く場所と、ほかのスクリプトとやり取りするデータを説明する。表示言語の切り替え (国際化、i18n)、視聴者の操作手順、スクリーンショットの生成方法、各ファイルの役割も扱う。
 
-設計の理由は [design.ja.md](design.ja.md) に、開発時の注意点は [development.ja.md](development.ja.md) に、ファイルの一覧は `AGENTS.md` の「File overview」にある。
+設計の理由は [design.ja.md](design.ja.md) に、開発時の注意点は [development.ja.md](development.ja.md) に、ファイルの一覧は下の「[ファイルの一覧](#ファイルの一覧)」にある。
 
 ```mermaid
 flowchart LR
@@ -190,3 +190,36 @@ flowchart LR
 |------|------|
 | `gen_screenshots.py` | スクリーンショットの生成 (PIL で直接描く。640×400、ja/en → `docs/screenshots/`)。描く文言は、ここに書かずに `_locales/<lang>/messages.json` から読む。読めないカタログや、スクリーンショットが描くメッセージが無いカタログは、足りないものを名指しして exit 1 にする。設定の行は `SETTING_ROWS` に宣言してあり、描画はそれをたどる。`test.js` は、それを `options.html` が並べる行と比べる (数、順番、各行が出すメッセージ、操作部の種類とその個数)。宣言した操作部の名前で描く関数を選ぶので、描画が持っていない名前は、その行を名指しして exit 1 にする。シートの高さは行の数から決まり、何かを描く前に 640x400 のキャンバスと照らし合わせる。キャンバスからはみ出た分を切り取る仕組みが無いため。`--check` は何も書かず、次の順に見る。追跡しているファイルまでのパスの各部分と、画像が通常のファイルかどうか → PNG の構造 (シグネチャ、チャンク、IDAT の zlib ストリーム) → チャンクの順番 → IHDR の寸法 → IDAT の外のバイト → RGBA のピクセル (デコーダーは最後)。違いがあれば exit 1、描けない環境は exit 3。`--out <dir>` は出力先を置き換える。知らない引数、`--check` と `--out` を一緒に渡したとき (順番はどちらでも)、`--out` の繰り返し、フラグの形をした値、ディレクトリにできない出力先 (すでにあるディレクトリでないもの、先の無いリンク、ディレクトリでない親) は、exit 2 で断る。引数の間違いには、Pillow や書体の読み込みの失敗より先に答える (import と書体の解決そのものはモジュールの読み込みのときに起きる。失敗は持ち越して、引数の解析の後に exit 3 にする)。`--chek` で上書きしないようにするため。追跡しているファイルまでのパスのどこかが本物のディレクトリでなければ、描画も `--check` も何もせず、exit 1 で終わる。ファイルシステムに断られたときもトレースバックにはしない。`--out` で名指しした出力先は exit 2 (それが追跡している場所であっても)、引数なしの追跡している場所は exit 1。断られた場所は、それぞれ別に名指しする (バックアップを読めなかった / 作業用のディレクトリに描けなかった / 出力先に書けなかった) |
 | `docs/screenshots/` | `gen_screenshots.py` の出力。README とストアの掲載に使う (拡張機能には同梱しない)。追跡しているものは、`tools/fonts/` の M PLUS 1p の書体で描いてある。生成器はその 2 つの書体を使い、無ければ止まる (別の書体で描くと、6 枚の画像がすべて入れ替わってしまう)。6 枚は、作業用のディレクトリで最後まで描いてから移す。移動が 1 つでも失敗したら、追跡している名前を元の状態 (通常のファイル / リンク / 無し) まで全部戻す。そのため、描いている途中や入れ替えの途中で止まっても、追跡しているファイルは元のままになる。描いた名前がディレクトリを指すリンクのときは、移動するとその中に入ってしまうので、入れ替えを先に断る。通常のファイルはバックアップへコピーし、リンクはリンクとして置く (置けないものが 1 つでもあれば、何も移さず、両方の端 (画像とバックアップ) を名指しする。copy2 は読みと書きを 1 回の呼び出しで行い、呼び出した側にはどちらの端が断ったのか分からないため)。元に戻すこと自体が断られたときは、戻せなかった名前と、その前にそこにあったもの (リンクの先も含む) を伝える。前に何かがあった名前がまだ残っていれば、バックアップを残して場所を名指しする (前に何も無かった名前は消す)。片付けられなかったバックアップがあるときは exit 0 にしない (exit 0 が言うのは、この実行がバックアップを残さなかったことだけで、すでにあった PNG でないものについては何も言わない。`--check` は .png だけを数える)。CI は `--check` で描き直して、ピクセルを比べる |
+
+## ファイルの一覧
+
+`gen_screenshots.py` と `docs/screenshots/` は、上の節の表にある。
+
+| ファイル | 役割 |
+|------|------|
+| `manifest.json` | MV3 の manifest。permissions: storage。host: twitch.tv |
+| `page-bridge.js` | MAIN world。AudioContext + LUFS (`core/loudness.js` を通す) + fetch のフック (GraphQL) + Worker のフック (広告のキュー) + 広告の要素に掛けるゲイン |
+| `audio-worklet.js` | K 特性を掛けた音の MS をためる (100ms のブロック)。共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#worklet)) |
+| `content.js` | ISOLATED world。ゲインの管理、チャンネルの解決、保存 |
+| `utils.js` | 共有の定数と道具 (content.js/popup/options/test) |
+| `popup.html` / `popup.js` | popup の UI |
+| `options.html` / `options.js` | 設定ページ |
+| `background.js` | Service worker (channelVolumes と設定を書くただ 1 つの場所。起動のたびに、設定を local から sync へ移す。インストールのときに設定は書かない) |
+| `channel-store.js` | channelVolumes の変更、順番に行うための列、仮 ID のまとめ |
+| `settings-store.js` | autoLoudnessSettings の項目ごとの変更、順番に行うための列、sync への移し替え |
+| `_locales/` | i18n (ja, en) |
+| `icons/` | 16/48/128 px の PNG (3 本の棒のメーター。いちばん高い棒が Twitch の紫) |
+| `gen_icons.py` | `core.json` の `icon` が名指す色と印で、アイコンを描く。共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#package)) |
+| `pack.py` | 拡張機能が読み込むものから、Chrome Web Store 用の zip を作る。`--list` は、選んだものを表示するだけ。共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#package)) |
+| `PRIVACY_POLICY.md` / `PRIVACY_POLICY_JA.md` | プライバシーポリシー (審査用と、README からのリンク用。英語 / 日本語) |
+| `tools/check-tag.sh` | リリースを指していないタグでの Release の実行を断る。共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#release)) |
+| `tools/tag-plan.sh` | main のコミットが求めるリリースのタグを決める。`tag-release.yaml` がそのタグを push するので、版を上げる変更をマージするとリリースになる。共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#release)) |
+| `tools/verify-version.sh` | リリースのタグが manifest の版と合っているかを確かめる。共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#release)) |
+| `tools/fonts/` | 描画に使う M PLUS 1p の書体 (Regular / Bold) と OFL.txt。google/fonts の `ofl/mplus1p` (コミット `66a36c8`) から取った。CI とどのマシンでも同じピクセルになるように、リポジトリに置いてある |
+| `test.js` | ユニットテスト (`node test.js`)。utils と store のほか、content.js / page-bridge.js (manifest と同じく `core/loudness.js` を先に読み込む) / popup.js / options.js / background.js を VM のハーネスで動かす。メーターと worklet のテストは channel-volume-core にある。bridge のケースは、bridge が送るものを、配列で計算した正解と比べる。ハーネスは `chrome.storage.sync` と `chrome.storage.local` を分けて持ち、Chrome と同じように、起こす変更のすべてに領域の名前を付ける |
+| `tools/mutation/` | `sweep.mjs`・`bail.mjs`・`sweep-all.sh` は共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#mutation))。`fast-suite.sh` はこのリポジトリのもので、`node test.js` から、パッケージまわりのケースを除いたもの。そこの遅いケースは python を起動する。除くケースは名前で選ぶので、これで判定した掃引で生き残ったものは、`node test.js` の全体でもう一度走らせる (`AGENTS.md` の「Commands」)。`equivalents.md` はこのリポジトリのもので、テストが通してしまう変異のすべてと、それぞれについて測ったことを書いてある。`sweep.mjs --verify` がコードと照らし、これは `test.js` が走らせる。失敗したテストは、spec レポーターなら `✖ <name>`、TAP レポーターなら `not ok <n> - <name>` を出す。どちらになるかは、動かしている Node がパイプに書くときのレポーターで決まる。これが `bail.mjs` に渡す行になる。node:test がテストの行を書くのは、イベントループが次に回ったとき。そのため、失敗の後に、ループをふさぐテスト (`spawnSync`、同期のループ) が続くと、その失敗が `bail.mjs` に届くのは、その後で何かを待つ最初のテストのときになる |
+| `tools/coverage/` | `v8-to-lcov.mjs` は共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#coverage))。CI は `test.js` を `NODE_V8_COVERAGE` を付けて走らせ、`pack.py --list` が同梱する JS ファイルのうち、`core/` の下と `audio-worklet.js` を除いたものの報告を Codecov へ送る。送るのに失敗すると、プルリクエストでは Test のチェックが失敗し、main への push では緑のままになる |
+| `core/common.js` | 兄弟の拡張機能と共有するコード。`utils.js` を読み込む所では、どこでもその前に読み込む。各部分がすることは [channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#shared-code) にある |
+| `core/loudness.js` | 兄弟の拡張機能と共有するラウドネスの計測。MAIN world で `page-bridge.js` の前に読み込む。各部分がすることは [channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#loudness) にある |
+| `core.json` | この拡張機能のことを [semnil/channel-volume-core](https://github.com/semnil/channel-volume-core#corejson) に伝えるファイル。受け取る共有ファイルのグループ、写しの元のコミットと、そのコミットが渡したグループ (`core.given`。同期が書く)、zip の名前、アイコンを持つ。拡張機能が読み込むものはどれもこれを参照しないので、パッケージには入らない |
+| `tools/check-shared.sh` | 共有ファイルを、`core.json` が固定するコミットと比べる。Test のチェックがこれを走らせ、違う写しがあると失敗する。共有 ([channel-volume-core](https://github.com/semnil/channel-volume-core/blob/main/docs/shared-files.ja.md#check-shared)) |
